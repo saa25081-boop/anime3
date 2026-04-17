@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026年 アニメナビゲーター</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap');
+        
+        :root {
+            --bg-main: #f8fafc;
+            --primary: #1e293b;
+            --accent: #3b82f6;
+        }
+
+        body { 
+            font-family: 'Noto Sans JP', sans-serif; 
+            background-color: var(--bg-main); 
+        }
+
+        .tab-active { 
+            border-bottom: 3px solid var(--accent);
+            color: var(--accent) !important;
+        }
+
+        .card-hover { 
+            transition: all 0.2s ease-in-out; 
+        }
+        .card-hover:hover { 
+            transform: translateY(-4px); 
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .progress-gradient {
+            background: linear-gradient(90deg, #3b82f6, #6366f1);
+        }
+
+        .oshi-badge {
+            background: linear-gradient(45deg, #f59e0b, #ef4444);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            font-size: 10px;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        .nav-item-active {
+            color: var(--accent);
+        }
+
+        @keyframes fade-out {
+            from { opacity: 1; transform: scale(1); }
+            to { opacity: 0; transform: scale(0.9); }
+        }
+        .item-removing {
+            animation: fade-out 0.3s forwards;
+        }
+    </style>
+</head>
+<body class="pb-24 text-slate-800">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md px-6 py-4 flex justify-between items-center border-b border-slate-200">
+        <h1 class="text-xl font-black text-slate-800 flex items-center">
+            <i class="fa-solid fa-clapperboard mr-2 text-blue-600"></i>
+            2026年アニメ
+        </h1>
+        <div class="flex gap-2 items-center">
+            <button onclick="toggleSearch()" class="w-9 h-9 flex items-center justify-center rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">
+                <i class="fa-solid fa-magnifying-glass"></i>
+            </button>
+            <div id="header-user-icon" onclick="showMyPage()" class="w-9 h-9 flex items-center justify-center rounded-full bg-blue-100 text-xl cursor-pointer hover:ring-2 hover:ring-blue-400 transition-all">
+                👤
+            </div>
+        </div>
+    </header>
+
+    <!-- Search Bar -->
+    <div id="search-bar" class="hidden p-4 bg-white border-b border-slate-200 sticky top-[65px] z-50">
+        <div class="relative max-w-2xl mx-auto">
+            <i class="fa-solid fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="anime-search" oninput="filterAnime()" placeholder="作品名で検索..." class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500/20 transition-all font-medium">
+        </div>
+    </div>
+
+    <!-- Season Tabs -->
+    <nav id="season-nav" class="bg-white border-b border-slate-200 sticky top-[65px] z-40 overflow-hidden">
+        <div class="flex gap-6 overflow-x-auto no-scrollbar px-6 max-w-4xl mx-auto">
+            <button onclick="switchSeason('all')" id="tab-all" class="py-4 text-sm font-bold whitespace-nowrap text-slate-400 transition-all tab-active">年間</button>
+            <button onclick="switchSeason('winter')" id="tab-winter" class="py-4 text-sm font-bold whitespace-nowrap text-slate-400 transition-all">冬</button>
+            <button onclick="switchSeason('spring')" id="tab-spring" class="py-4 text-sm font-bold whitespace-nowrap text-slate-400 transition-all">春</button>
+            <button onclick="switchSeason('summer')" id="tab-summer" class="py-4 text-sm font-bold whitespace-nowrap text-slate-400 transition-all">夏</button>
+            <button onclick="switchSeason('autumn')" id="tab-autumn" class="py-4 text-sm font-bold whitespace-nowrap text-slate-400 transition-all">秋</button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main id="anime-container" class="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 max-w-7xl mx-auto">
+    </main>
+
+    <!-- Bottom Navigation -->
+    <div class="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-md border-t border-slate-200 flex justify-around py-3 text-slate-400 z-50">
+        <button id="nav-home" onclick="goHome()" class="flex flex-col items-center nav-item-active">
+            <i class="fa-solid fa-house"></i>
+            <span class="text-[10px] mt-1 font-bold">ホーム</span>
+        </button>
+        <button id="nav-fav" onclick="showFavorites()" class="flex flex-col items-center hover:text-slate-800 transition-colors">
+            <i class="fa-solid fa-heart"></i>
+            <span class="text-[10px] mt-1 font-bold">お気に入り</span>
+        </button>
+        <button id="nav-user" onclick="showMyPage()" class="flex flex-col items-center hover:text-slate-800 transition-colors">
+            <i class="fa-solid fa-user"></i>
+            <span class="text-[10px] mt-1 font-bold">マイページ</span>
+        </button>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal" class="fixed inset-0 bg-slate-900/60 hidden z-[60] flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl relative">
+            <button onclick="closeModal()" class="absolute top-4 right-4 w-10 h-10 flex items-center justify-center bg-slate-100 rounded-full text-slate-400 z-10"><i class="fa-solid fa-xmark"></i></button>
+            <div id="modal-content" class="max-h-[80vh] overflow-y-auto no-scrollbar pb-6"></div>
+        </div>
+    </div>
+
+    <script>
+        const animeData = {
+            winter: [
+                { title: "葬送のフリーレン 第2期", totalEpisodes: 28, date: "2026/01/16", day: "金曜日", time: "23:00", desc: "「黄金郷編」突入。フリーレンとフェルン、シュタルクの旅は続く。", tag: "続編 / ファンタジー", studio: "マッドハウス", seasonName: "冬", color: "bg-blue-600", url: "https://frieren-anime.jp" },
+                { title: "地獄楽 第二期", totalEpisodes: 13, date: "2026/01", day: "土曜日", time: "23:00", desc: "死罪人と処刑人の戦いが激化。山田浅ェ門の新たな顔ぶれも登場。", tag: "アクション / 時代劇", studio: "MAPPA", seasonName: "冬", color: "bg-red-600", url: "https://jigokuraku.com" },
+                { title: "ゴールデンカムイ 最終章", totalEpisodes: 12, date: "2026/01", day: "月曜日", time: "23:00", desc: "杉元とアシリパの旅、ついに完結へ。五稜郭での決戦が描かれる。", tag: "完結編 / サバイバル", studio: "ブレインズ・ベース", seasonName: "冬", color: "bg-amber-700", url: "https://kamuy-anime.com" },
+                { title: "Fate/strange Fake", totalEpisodes: 12, date: "2026/01/03", day: "土曜日", time: "24:00", desc: "米国を舞台にした偽りの聖杯戦争。英雄たちが再び召喚される。", tag: "ファンタジー / バトル", studio: "A-1 Pictures", seasonName: "冬", color: "bg-indigo-600", url: "https://fate-strange-fake.com" },
+                { title: "ジョジョの奇妙な冒険 第7部", totalEpisodes: 39, date: "2026/03/19", day: "木曜日", time: "24:30", desc: "SBR編開始。北米大陸を横断する壮大な乗馬レース。", tag: "注目作 / アドベンチャー", studio: "david production", seasonName: "冬", color: "bg-pink-700", url: "https://jojo-portal.com" }
+            ],
+            spring: [
+                { title: "とんがり帽子のアトリエ", totalEpisodes: 12, date: "2026/04/06", day: "月曜日", time: "22:30", desc: "魔法使いを夢見るココ。緻密で美しい世界観がついにアニメ化。", tag: "ファンタジー / 魔法", studio: "BUG FILMS", seasonName: "春", color: "bg-emerald-600", url: "https://tongari-anime.com" },
+                { title: "Re:ゼロから始める異世界生活 4th", totalEpisodes: 25, date: "2026/04", day: "水曜日", time: "22:30", desc: "「賢者の塔」を目指すスバルたち。過酷な運命は加速する。", tag: "続編 / 異世界", studio: "WHITE FOX", seasonName: "春", color: "bg-sky-600", url: "https://re-zero-anime.jp" },
+                { title: "黄泉のツガイ", totalEpisodes: 12, date: "2026/04/04", day: "土曜日", time: "23:30", desc: "荒川弘最新作。山奥の村で暮らす双子と、その背後に潜む謎。", tag: "新作 / 伝奇アクション", studio: "BONES", seasonName: "春", color: "bg-orange-700", url: "https://yominotsugai.com" }
+            ],
+            summer: [
+                { title: "逃げ上手の若君 第二期", totalEpisodes: 12, date: "2026/07", day: "土曜日", time: "23:30", desc: "中先代の乱を経て、時行の逃走と成長がさらにドラマチックに展開。", tag: "歴史 / コメディ", studio: "CloverWorks", seasonName: "夏", color: "bg-orange-600", url: "https://nigewaka.run" },
+                { title: "攻殻機動隊 新作", totalEpisodes: 12, date: "2026/07", day: "火曜日", time: "24:55", desc: "サイエンスSARU制作。21世紀の最新技術で再構成される電脳世界。", tag: "SF / サイバーパンク", studio: "Science SARU", seasonName: "夏", color: "bg-cyan-700", url: "https://ghostintheshell-anime.com" }
+            ],
+            autumn: [
+                { title: "薬屋のひとりごと 第3期", totalEpisodes: 24, date: "2026/10", day: "土曜日", time: "24:55", desc: "猫猫と壬氏の距離に変化が？後宮を巡る事件はより複雑に。", tag: "ミステリー / 中華ファンタジー", studio: "OLM/TOHO", seasonName: "秋", color: "bg-red-500", url: "https://kusuriyanohitorigoto.jp" },
+                { title: "ドラゴンボール超 ビルス", totalEpisodes: 13, date: "2026/10", day: "日曜日", time: "09:30", desc: "新たな強敵と、悟空たちのさらなる高みへの挑戦。", tag: "バトル / 少年漫画", studio: "東映アニメーション", seasonName: "秋", color: "bg-orange-600", url: "https://dragonball-official.com" }
+            ]
+        };
+
+        // State Management
+        let currentSeason = 'all';
+        let favorites = JSON.parse(localStorage.getItem('anime_favs_2026')) || [];
+        let progress = JSON.parse(localStorage.getItem('anime_progress_2026')) || {};
+        let userProfile = JSON.parse(localStorage.getItem('anime_user_2026')) || { name: "ゲストユーザー", avatar: "👤" };
+
+        function renderAnime(season = currentSeason, filter = "") {
+            const container = document.getElementById('anime-container');
+            container.innerHTML = "";
+            let list = (season === 'all') ? Object.values(animeData).flat() : animeData[season];
+            list = list.filter(a => a.title.includes(filter));
+
+            list.forEach((anime) => {
+                const isFav = favorites.includes(anime.title);
+                const currentEp = progress[anime.title] || 0;
+                const percent = Math.min((currentEp / anime.totalEpisodes) * 100, 100);
+
+                const card = document.createElement('div');
+                card.className = "bg-white border border-slate-200 rounded-2xl p-5 card-hover flex flex-col justify-between relative shadow-sm overflow-hidden cursor-pointer";
+                card.onclick = () => showDetailDirectly(anime.title);
+                card.innerHTML = `
+                    <div class="relative z-10">
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest px-2 py-0.5 bg-slate-50 rounded w-fit">${anime.tag}</span>
+                            <button onclick="event.stopPropagation(); toggleFav('${anime.title}')" class="text-xl ${isFav ? 'text-blue-600' : 'text-slate-200'} transition-all hover:scale-110 active:scale-90"><i class="fa-solid fa-heart"></i></button>
+                        </div>
+                        <h3 class="font-black text-slate-800 mb-2 leading-tight text-lg">${anime.title}</h3>
+                        
+                        ${isFav ? `
+                        <div class="mb-4">
+                            <div class="flex justify-between text-[9px] font-bold text-slate-400 mb-1 uppercase">
+                                <span>Progress</span>
+                                <span>${currentEp}/${anime.totalEpisodes}</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="progress-gradient h-full transition-all duration-500" style="width: ${percent}%"></div>
+                            </div>
+                        </div>
+                        ` : ''}
+
+                        <div class="flex items-center text-[10px] text-slate-500 mb-4 font-bold">
+                            <i class="fa-solid fa-calendar mr-1.5 text-blue-500"></i> ${anime.date}
+                            <i class="fa-solid fa-clock ml-3 mr-1.5 text-blue-500"></i> ${anime.time}
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-4 border-t border-slate-50">
+                        <span class="text-[9px] text-slate-400 font-black uppercase tracking-tighter">${anime.studio}</span>
+                        <div class="text-blue-600 text-xs font-black flex items-center">詳細 <i class="fa-solid fa-chevron-right ml-1"></i></div>
+                    </div>
+                    <span class="absolute top-0 right-0 ${anime.color} w-1.5 h-10 rounded-bl-xl"></span>
+                `;
+                container.appendChild(card);
+            });
+            updateHeaderUserIcon();
+        }
+
+        // Detail View
+        function showDetailDirectly(title) {
+            const anime = Object.values(animeData).flat().find(a => a.title === title);
+            const currentEp = progress[title] || 0;
+            const percent = Math.min((currentEp / anime.totalEpisodes) * 100, 100);
+            const content = document.getElementById('modal-content');
+
+            content.innerHTML = `
+                <div class="p-8">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="px-3 py-1 rounded-full text-[10px] font-black text-white ${anime.color}">${anime.seasonName}期</span>
+                        <span class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">${anime.studio}</span>
+                    </div>
+                    <h2 class="text-2xl font-black text-slate-800 mb-6 leading-tight">${anime.title}</h2>
+                    
+                    <div class="bg-slate-50 rounded-2xl p-6 mb-6 border border-slate-200">
+                        <div class="flex justify-between items-end mb-4">
+                            <div>
+                                <p class="text-[10px] font-black text-slate-400 uppercase mb-1">Watching Status</p>
+                                <p class="text-2xl font-black text-slate-800">${currentEp} <span class="text-sm text-slate-400">/ ${anime.totalEpisodes} 話</span></p>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="updateProgress('${anime.title}', -1)" class="w-10 h-10 bg-white border border-slate-200 rounded-xl flex items-center justify-center text-slate-600 hover:bg-slate-100"><i class="fa-solid fa-minus"></i></button>
+                                <button onclick="updateProgress('${anime.title}', 1)" class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-200 hover:bg-blue-700"><i class="fa-solid fa-plus"></i></button>
+                            </div>
+                        </div>
+                        <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                            <div class="progress-gradient h-full transition-all duration-700" style="width: ${percent}%"></div>
+                        </div>
+                    </div>
+
+                    <a href="${anime.url}" target="_blank" class="w-full flex items-center justify-between bg-white border-2 border-slate-100 p-4 rounded-2xl mb-8 group hover:border-blue-200 transition-all">
+                        <div class="flex items-center">
+                            <div class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center text-blue-500 mr-4 group-hover:bg-blue-100">
+                                <i class="fa-solid fa-earth-asia"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-black text-slate-800">公式サイトを見る</p>
+                                <p class="text-[9px] text-slate-400 font-bold">${anime.url}</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-slate-300 group-hover:text-blue-500 group-hover:translate-x-1 transition-all"></i>
+                    </a>
+
+                    <p class="text-slate-600 text-sm leading-8 mb-6 font-medium">${anime.desc}</p>
+                </div>
+                <button onclick="closeModal()" class="w-full bg-slate-900 py-5 font-black text-white hover:bg-slate-800 transition-colors">閉じる</button>
+            `;
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        // Small Card Component
+        function renderSmallCard(container, anime) {
+            const isFav = favorites.includes(anime.title);
+            const card = document.createElement('div');
+            card.className = "bg-white border border-slate-200 rounded-xl p-4 flex items-center justify-between cursor-pointer card-hover";
+            card.onclick = () => showDetailDirectly(anime.title);
+            card.innerHTML = `
+                <div class="flex items-center overflow-hidden flex-1">
+                    <div class="w-1.5 h-10 ${anime.color} rounded-full mr-3 shrink-0"></div>
+                    <div class="truncate">
+                        <h4 class="font-bold text-sm text-slate-800 truncate">${anime.title}</h4>
+                        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-tight">${anime.studio}</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4 ml-4 shrink-0">
+                    <button onclick="event.stopPropagation(); toggleFav('${anime.title}')" class="text-lg ${isFav ? 'text-blue-600' : 'text-slate-200'} transition-transform hover:scale-110 active:scale-90">
+                        <i class="fa-solid fa-heart"></i>
+                    </button>
+                    <i class="fa-solid fa-chevron-right text-slate-300 text-xs"></i>
+                </div>
+            `;
+            container.appendChild(card);
+        }
+
+        // Empty State Helper
+        function renderEmptyState(container, message, icon) {
+            const empty = document.createElement('div');
+            empty.className = "col-span-full py-20 flex flex-col items-center justify-center text-slate-300";
+            empty.innerHTML = `
+                <i class="fa-solid ${icon} text-6xl mb-4 opacity-20"></i>
+                <p class="font-bold text-sm">${message}</p>
+            `;
+            container.appendChild(empty);
+        }
+
+        function goHome() {
+            updateNavActive('nav-home');
+            document.getElementById('season-nav').classList.remove('hidden');
+            renderAnime('all');
+        }
+
+        function showFavorites() {
+            updateNavActive('nav-fav');
+            document.getElementById('season-nav').classList.add('hidden');
+            const container = document.getElementById('anime-container');
+            container.innerHTML = `<div class='col-span-full py-4 text-center'><h2 class="text-xl font-black text-slate-800 uppercase tracking-widest">My Favorites</h2></div>`;
+            
+            let count = 0;
+            const allAnime = Object.values(animeData).flat();
+            favorites.forEach(title => {
+                const anime = allAnime.find(a => a.title === title);
+                if (anime) {
+                    renderSmallCard(container, anime);
+                    count++;
+                }
+            });
+            if (count === 0) renderEmptyState(container, "お気に入りがありません", "fa-heart-crack");
+        }
+
+        function showMyPage() {
+            updateNavActive('nav-user');
+            document.getElementById('season-nav').classList.add('hidden');
+            const container = document.getElementById('anime-container');
+
+            container.innerHTML = `
+                <div class="col-span-full max-w-2xl mx-auto w-full space-y-6">
+                    <div class="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm text-center">
+                        <div class="w-24 h-24 bg-white rounded-full flex items-center justify-center text-5xl mx-auto mb-4 border-4 border-white shadow-xl ring-1 ring-slate-100">
+                            ${userProfile.avatar}
+                        </div>
+                        <h2 class="text-2xl font-black text-slate-800">${userProfile.name}</h2>
+                        <p class="text-slate-400 text-[10px] font-black mt-1">Anime Enthusiast</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200">
+                        <h3 class="text-sm font-black text-slate-800 mb-4 flex items-center">
+                            <i class="fa-solid fa-gear mr-2 text-slate-400"></i> 設定
+                        </h3>
+                        <button onclick="alert('プロフィール編集機能は準備中です')" class="w-full bg-slate-50 py-4 rounded-xl text-slate-700 font-bold mb-3 hover:bg-slate-100 transition-colors">
+                            プロフィールを編集
+                        </button>
+                        <p class="text-[10px] text-slate-400 text-center font-bold">Version 2.0.0 (2026)</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function refreshCurrentView() {
+            const navBtn = document.querySelector('.nav-item-active');
+            if (navBtn) {
+                if (navBtn.id === 'nav-fav') showFavorites();
+                else if (navBtn.id === 'nav-user') showMyPage();
+                else renderAnime();
+            }
+        }
+
+        function switchSeason(season) {
+            document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('tab-active'));
+            document.getElementById(`tab-${season}`).classList.add('tab-active');
+            currentSeason = season;
+            renderAnime(season);
+        }
+
+        function updateProgress(title, delta) {
+            const anime = Object.values(animeData).flat().find(a => a.title === title);
+            progress[title] = Math.max(0, Math.min(anime.totalEpisodes, (progress[title] || 0) + delta));
+            localStorage.setItem('anime_progress_2026', JSON.stringify(progress));
+            showDetailDirectly(title);
+            refreshCurrentView();
+        }
+
+        function toggleFav(title) {
+            favorites = favorites.includes(title) ? favorites.filter(t => t !== title) : [...favorites, title];
+            localStorage.setItem('anime_favs_2026', JSON.stringify(favorites));
+            refreshCurrentView();
+        }
+
+        function updateHeaderUserIcon() { document.getElementById('header-user-icon').innerText = userProfile.avatar; }
+        function toggleSearch() { document.getElementById('search-bar').classList.toggle('hidden'); }
+        function filterAnime() { renderAnime(currentSeason, document.getElementById('anime-search').value); }
+        function updateNavActive(id) { 
+            document.querySelectorAll('div.fixed.bottom-0 button').forEach(btn => btn.classList.remove('nav-item-active'));
+            document.getElementById(id).classList.add('nav-item-active');
+        }
+        function closeModal() { document.getElementById('modal').classList.add('hidden'); }
+
+        window.onload = () => renderAnime('all');
+    </script>
+</body>
+</html>
